@@ -20,8 +20,13 @@ def plan_recovery(store,dataset):
         raise ValueError('Recovery requires one current feature per baseline feature; complex split/deletion history needs manual review.')
     if any(len(v)!=1 for v in links.values()) or len({next(iter(v)) for v in links.values()})!=len(state):
         raise ValueError('Multi-feature lineage needs manual review; no automatic recovery candidate.')
-    for table in ('reviews','overrides','pins','deletion_reviews'):
-        if db.execute('SELECT 1 FROM '+table+' WHERE dataset=? LIMIT 1',(dataset,)).fetchone():
+    for query in (
+        'SELECT 1 FROM reviews WHERE dataset=? LIMIT 1',
+        'SELECT 1 FROM overrides WHERE dataset=? LIMIT 1',
+        'SELECT 1 FROM pins WHERE dataset=? LIMIT 1',
+        'SELECT 1 FROM deletion_reviews WHERE dataset=? LIMIT 1',
+    ):
+        if db.execute(query,(dataset,)).fetchone():
             raise ValueError('Manual status decisions exist; this limited recovery cannot safely transfer them.')
     bi=defaultdict(list);ci=defaultdict(list)
     for k,r in base.items():bi[r['ah']].append(k)

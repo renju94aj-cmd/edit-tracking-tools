@@ -10,6 +10,7 @@ import os
 import hashlib
 from collections import defaultdict
 
+import logging
 from qgis.PyQt.QtCore import Qt, QTimer, QSize
 from qgis.PyQt.QtGui import QColor, QIcon
 from qgis.PyQt.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
@@ -417,7 +418,8 @@ class TopologyWorkspace:
                 normalized=QgsGeometry(g);normalized.normalize()
                 key=bytes(normalized.asWkb())
                 hashes[key].append(f.id())
-            except Exception:pass
+            except Exception as exc:
+                logging.getLogger(__name__).warning("topology operation at original line 420 failed: %s", exc)
             valid.append(f)
         for ids in hashes.values():
             if len(ids)>1:
@@ -702,7 +704,9 @@ class TopologyWorkspace:
                     key=(round(point.x()/eps),round(point.y()/eps))
                     graph[key].append((f.id(),point))
                     endpoint_events.append((f.id(),point,key))
-            except Exception:continue
+            except Exception as exc:
+                logging.getLogger(__name__).warning("topology operation at original line 705 failed: %s", exc)
+                continue
         for key,members in graph.items():
             if len(members)==2:
                 fid,point=members[0]
@@ -729,7 +733,9 @@ class TopologyWorkspace:
                         if 1e-12<d<tolerance:
                             self._issue('undershoot',layer,[f.id(),near_id],QgsGeometry.fromPointXY(endpoint),
                                         'Endpoint {:.4g} CRS units from nearby line; candidate only'.format(d))
-                    except Exception:continue
+                    except Exception as exc:
+                        logging.getLogger(__name__).warning("topology operation at original line 732 failed: %s", exc)
+                        continue
             for other_id in index.intersects(g.boundingBox()):
                 pair=(min(f.id(),other_id),max(f.id(),other_id))
                 if other_id==f.id() or pair in examined:continue
@@ -751,7 +757,8 @@ class TopologyWorkspace:
                                 if 1e-9<d<tolerance:
                                     self._issue('overshoot',layer,[f.id(),other_id],crossing,
                                                 'Crossing within endpoint tolerance (possible overshoot)');break
-                            except Exception:pass
+                            except Exception as exc:
+                                logging.getLogger(__name__).warning("topology operation at original line 754 failed: %s", exc)
                 except Exception as exc:raise ValueError(f'Cross-layer QC failed for feature {f.id()}: {exc}') from exc
             if progress and i%150==0:
                 progress.setValue(min(progress.maximum(),i))
@@ -875,7 +882,8 @@ class TopologyWorkspace:
             self._show_overlays()
             if self.inspector is not None:
                 try:self.inspector.close()
-                except Exception:pass
+                except Exception as exc:
+                    logging.getLogger(__name__).warning("topology operation at original line 878 failed: %s", exc)
                 self.inspector=None
             if not silent:self.p.toast('{} unresolved topology issue(s) found'.format(len(self._unresolved())))
         except InterruptedError:
@@ -911,7 +919,9 @@ class TopologyWorkspace:
                 band.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
                 maps[key]=band;self.overlay_bands.append(band)
             try:maps[key].addGeometry(g,issue['crs'])
-            except Exception:continue
+            except Exception as exc:
+                logging.getLogger(__name__).warning("topology operation at original line 914 failed: %s", exc)
+                continue
         self.p.canvas.refresh()
 
     def focus_issue(self,issue):
@@ -1405,7 +1415,8 @@ class TopologyWorkspace:
         self._clear_overlay()
         if self.inspector is not None:
             try:self.inspector.close()
-            except Exception:pass
+            except Exception as exc:
+                logging.getLogger(__name__).warning("topology operation at original line 1408 failed: %s", exc)
             self.inspector=None
 
 
@@ -1545,7 +1556,8 @@ class ErrorInspector(QDockWidget):
 
     def closeEvent(self,event):
         try:self.w.p.config.setValue('ETT_v211/error_inspector_size',self.size())
-        except Exception:pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("topology operation at original line 1548 failed: %s", exc)
         self.w.clear_vertex_markers()
         if self.w.inspector is self:self.w.inspector=None
         try:self.w.p.iface.removeDockWidget(self)

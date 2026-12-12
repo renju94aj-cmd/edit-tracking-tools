@@ -20,6 +20,50 @@ FORMAT='ETT_TRACKING_HANDOVER'
 MAX_SQLITE_BYTES=1024 * 1024 * 1024
 DATASET_TABLES=('baseline','state','lineage','reviews','overrides','events','pins','deletion_reviews','hole_reviews','feature_deletions')
 
+# Fixed schema statements: incoming SQLite cannot supply SQL identifiers.
+TRANSFER_SQL = {
+    'baseline': (('dataset', 'unit', 'geom', 'attrs', 'gh', 'ah'),
+        'DELETE FROM baseline WHERE dataset<>?',
+        'SELECT * FROM baseline WHERE dataset=?',
+        'INSERT INTO baseline (dataset,unit,geom,attrs,gh,ah) VALUES (?,?,?,?,?,?)'),
+    'state': (('dataset', 'feature', 'geom', 'attrs', 'gh', 'ah'),
+        'DELETE FROM state WHERE dataset<>?',
+        'SELECT * FROM state WHERE dataset=?',
+        'INSERT INTO state (dataset,feature,geom,attrs,gh,ah) VALUES (?,?,?,?,?,?)'),
+    'lineage': (('dataset', 'feature', 'unit'),
+        'DELETE FROM lineage WHERE dataset<>?',
+        'SELECT * FROM lineage WHERE dataset=?',
+        'INSERT INTO lineage (dataset,feature,unit) VALUES (?,?,?)'),
+    'reviews': (('dataset', 'unit'),
+        'DELETE FROM reviews WHERE dataset<>?',
+        'SELECT * FROM reviews WHERE dataset=?',
+        'INSERT INTO reviews (dataset,unit) VALUES (?,?)'),
+    'overrides': (('dataset', 'unit'),
+        'DELETE FROM overrides WHERE dataset<>?',
+        'SELECT * FROM overrides WHERE dataset=?',
+        'INSERT INTO overrides (dataset,unit) VALUES (?,?)'),
+    'events': (('dataset', 'unit', 'feature', 'operation', 'edit_time', 'commit_time'),
+        'DELETE FROM events WHERE dataset<>?',
+        'SELECT * FROM events WHERE dataset=?',
+        'INSERT INTO events (dataset,unit,feature,operation,edit_time,commit_time) VALUES (?,?,?,?,?,?)'),
+    'pins': (('dataset', 'unit', 'status', 'reason'),
+        'DELETE FROM pins WHERE dataset<>?',
+        'SELECT * FROM pins WHERE dataset=?',
+        'INSERT INTO pins (dataset,unit,status,reason) VALUES (?,?,?,?)'),
+    'deletion_reviews': (('dataset', 'unit', 'flag', 'time'),
+        'DELETE FROM deletion_reviews WHERE dataset<>?',
+        'SELECT * FROM deletion_reviews WHERE dataset=?',
+        'INSERT INTO deletion_reviews (dataset,unit,flag,time) VALUES (?,?,?,?)'),
+    'hole_reviews': (('dataset', 'parent_hash', 'hole_hash', 'reviewed_at'),
+        'DELETE FROM hole_reviews WHERE dataset<>?',
+        'SELECT * FROM hole_reviews WHERE dataset=?',
+        'INSERT INTO hole_reviews (dataset,parent_hash,hole_hash,reviewed_at) VALUES (?,?,?,?)'),
+    'feature_deletions': (('dataset', 'record', 'feature', 'geom', 'attrs', 'units', 'previous_status', 'operation', 'deleted_at', 'flag'),
+        'DELETE FROM feature_deletions WHERE dataset<>?',
+        'SELECT * FROM feature_deletions WHERE dataset=?',
+        'INSERT INTO feature_deletions (dataset,record,feature,geom,attrs,units,previous_status,operation,deleted_at,flag) VALUES (?,?,?,?,?,?,?,?,?,?)'),
+}
+
 
 def sha256(content):
     return hashlib.sha256(content).hexdigest()
@@ -64,7 +108,7 @@ def export_package(store,dataset,features,source,geomtype,crs,fields,destination
         with closing(sqlite3.connect(temp_sqlite)) as db:
             for table in DATASET_TABLES:
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
-                    db.execute('DELETE FROM '+table+' WHERE dataset<>?',(dataset,))
+                    db.execute(TRANSFER_SQL[table][1],(dataset,))
             db.execute('DELETE FROM datasets WHERE id<>?',(dataset,))
             db.commit()
             checkpoint=db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()
@@ -182,11 +226,10 @@ def import_package(store,path,features,source,geomtype,crs,fields,allow_identity
             if occupied is not None and occupied['id']!=dataset:
                 raise ValueError('Selected file already has DIFFERENT local tracking history. No overwrite was performed.')
             if existing is not None:
-                cols='unit,feature,operation,edit_time,commit_time'
                 previous=[tuple(row) for row in store.db.execute(
-                    'SELECT '+cols+' FROM events WHERE dataset=? ORDER BY id',(dataset,))]
+                    'SELECT unit,feature,operation,edit_time,commit_time FROM events WHERE dataset=? ORDER BY id',(dataset,))]
                 handed=[tuple(row) for row in incoming.db.execute(
-                    'SELECT '+cols+' FROM events WHERE dataset=? ORDER BY id',(dataset,))]
+                    'SELECT unit,feature,operation,edit_time,commit_time FROM events WHERE dataset=? ORDER BY id',(dataset,))]
                 if previous==handed and _saved_fingerprint(store,dataset)==manifest['content_sha256']:
                     local_holes={(r['parent_hash'],r['hole_hash']) for r in store.db.execute(
                         'SELECT parent_hash,hole_hash FROM hole_reviews WHERE dataset=?',(dataset,))}
@@ -212,16 +255,12 @@ def import_package(store,path,features,source,geomtype,crs,fields,allow_identity
                 for table in DATASET_TABLES:
                     if incoming.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone() is None:
                         continue
-                    cols=[r[1] for r in incoming.db.execute('PRAGMA table_info('+table+')')]
-                    # events.id must be allocated by destination DB, not copied,
-                    # since IDs are unique across all local datasets.
-                    if table=='events':cols=[c for c in cols if c!='id']
-                    for r in incoming.db.execute('SELECT * FROM '+table+' WHERE dataset=?',(dataset,)):
+                    cols, _, select_sql, insert_sql = TRANSFER_SQL[table]
+                    for r in incoming.db.execute(select_sql,(dataset,)):
                         values=[r[c] for c in cols]
                         if table in ('state','lineage'):
                             values[cols.index('feature')]=mapping[str(r['feature'])]
-                        statement='INSERT INTO '+table+' ('+','.join(cols)+') VALUES ('+','.join('?' for _ in cols)+')'
-                        store.db.execute(statement,values)
+                        store.db.execute(insert_sql,values)
             return {'result':'imported','dataset_id':dataset,'manifest':manifest}
         finally:incoming.close()
     finally:

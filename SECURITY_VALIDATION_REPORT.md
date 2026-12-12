@@ -1,0 +1,5 @@
+# v2.2.1 security maintenance validation
+
+All 22 supplied findings addressed in source: 15 broad silent exception handlers now log failures, six reported SQL constructions use fixed statements, and Google Earth launches via Qt QProcess with separate arguments and launch-result checking. No scanner suppression or configuration changes. SQL import uses explicit schema columns rather than identifiers supplied by incoming databases.
+
+Validation: Python compilation passed; 135 regression tests run, 133 passed, 2 skipped, zero failures. Targeted AST inspection found no remaining bare or broad Exception handlers consisting solely of pass/continue. Existing specific exception cleanup handlers remain. Bandit and detect-secrets were unavailable and installation failed because network access was unavailable. Full scanner results, QGIS live testing (especially Google Earth launch and tracking ZIP handover), and repository approval remain pending. This is a release candidate until these checks are completed.

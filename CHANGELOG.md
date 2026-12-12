@@ -1,3 +1,8 @@
+# Version 2.2.1
+
+- Addressed reported silent exception handlers, dynamic SQL and external process launch.
+- Existing production workflows retained; live QGIS retesting required.
+
 # Changelog
 
 ## 2.2.0 — Major release

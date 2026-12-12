@@ -1,4 +1,5 @@
 """Review saved physical feature deletions and legacy missing originals."""
+import logging
 from qgis.PyQt.QtCore import Qt, QSize
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (QDockWidget,QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,
@@ -159,7 +160,8 @@ class DeletedInspector(QDockWidget):
 
     def closeEvent(self,event):
         try:self.p.config.setValue('ETT/deleted_size',self.size())
-        except Exception:pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("deletions operation at original line 162 failed: %s", exc)
         if self.p.deleted_dialog is self:self.p.deleted_dialog=None
         try:self.p.iface.removeDockWidget(self)
         except (RuntimeError,ReferenceError):pass

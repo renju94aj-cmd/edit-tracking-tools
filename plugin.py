@@ -8,7 +8,6 @@ import csv
 import datetime as dt
 import os
 import shutil
-import subprocess
 import traceback
 import uuid
 import glob
@@ -16,7 +15,8 @@ import hashlib
 from pathlib import Path
 from collections import defaultdict
 
-from qgis.PyQt.QtCore import Qt,QDateTime,QSettings,QTimer,QMetaType,QSize,QCoreApplication
+import logging
+from qgis.PyQt.QtCore import Qt,QDateTime,QSettings,QTimer,QMetaType,QSize,QCoreApplication,QProcess
 from qgis.PyQt.QtGui import QAction,QIcon,QKeySequence,QColor
 from qgis.PyQt.QtWidgets import (QDockWidget,QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,
     QLabel,QPushButton,QToolButton,QComboBox,QDateTimeEdit,QFileDialog,
@@ -78,7 +78,7 @@ class EditTrackingTools:
         return QIcon(os.path.join(os.path.dirname(__file__),'icons',filename+'.png'))
 
     def initGui(self):
-        self.toolbar=self.iface.addToolBar('Edit Tracking Tools v2.2.0')
+        self.toolbar=self.iface.addToolBar('Edit Tracking Tools v2.2.1')
         self.toolbar.setObjectName('EditTrackingToolsMainToolbar')
         for key,title,icon,handler,shortcut in [
             ('dashboard','Edit Tracking Tools Dashboard','plugin_logo',self.open_dashboard,''),
@@ -134,7 +134,8 @@ class EditTrackingTools:
         try:
             if not self._shutting_down:
                 QgsMessageLog.logMessage('{}: {}'.format(context,exc),'Edit Tracking Tools',Qgis.MessageLevel.Warning)
-        except Exception:pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("plugin operation at original line 137 failed: %s", exc)
 
     def _disconnect_project_signals(self):
         if not self._project_connected:return
@@ -293,7 +294,7 @@ class EditTrackingTools:
         return button
 
     def create_dock(self):
-        self.dock=QDockWidget('Edit Tracking Tools 2.2.0',self.iface.mainWindow())
+        self.dock=QDockWidget('Edit Tracking Tools 2.2.1',self.iface.mainWindow())
         self.dock.setObjectName('EditTrackingToolsCompactDock')
         # No QScrollArea: the essential controls fit within a ~550px-high dock.
         self.dock.setMinimumWidth(302)
@@ -307,7 +308,7 @@ class EditTrackingTools:
         QToolButton {background:#f2f6fc;border:1px solid #cad8e4;border-radius:5px;}
         QToolButton:hover {background:#d6e8f9;}
         ''')
-        heading=QHBoxLayout();title=QLabel('◈ EDIT TRACKING  <small>v2.2.0</small>')
+        heading=QHBoxLayout();title=QLabel('◈ EDIT TRACKING  <small>v2.2.1</small>')
         title.setStyleSheet('color:#135c88;font-size:13px;font-weight:800;')
         heading.addWidget(title);heading.addStretch()
         settings_btn=QToolButton();settings_btn.setText('⚙');settings_btn.setToolTip('Settings / Colors / Backup')
@@ -671,7 +672,8 @@ class EditTrackingTools:
             stack=layer.undoStack();self.undo_index=stack.index();self.edit_session_stack=stack
             signal=stack.indexChanged;signal.connect(self.deletion_undo_index_changed)
             self.connections.append((signal,self.deletion_undo_index_changed))
-        except Exception:pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("plugin operation at original line 674 failed: %s", exc)
 
     def production_edit_stopped(self):
         if not self.commit_timer.isActive() and self.dataset:self.sync_production_fields_safe()
@@ -784,7 +786,8 @@ class EditTrackingTools:
                 elif not isinstance(value,(str,int,float,bool,type(None))):value=str(value)
                 attrs[field.name()]=value
             self.deletion_cache[str(fid)]=(wkb,attrs)
-        except Exception:pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("plugin operation at original line 787 failed: %s", exc)
 
     def attribute_modified(self,fid,index,*args):
         if self.layer.fields()[index].name().lower() not in RESERVED:self.modified(fid)
@@ -871,7 +874,9 @@ class EditTrackingTools:
                     diff=old.difference(g)
                     if diff.lastError():continue
                     if diff.isEmpty() or (old.area()>0 and diff.area()<=old.area()*1e-8):candidates.append(target)
-                except Exception:continue
+                except Exception as exc:
+                    logging.getLogger(__name__).warning("plugin operation at original line 874 failed: %s", exc)
+                    continue
             if len(candidates)==1:pairs.append((key,candidates[0]))
         return pairs
 
@@ -1023,7 +1028,8 @@ class EditTrackingTools:
                 try:
                     intersection=parent.intersection(child)
                     if not intersection.isEmpty() and intersection.area()/child.area()>.995:eligible.append(oldkey)
-                except Exception:pass
+                except Exception as exc:
+                    logging.getLogger(__name__).warning("plugin operation at original line 1026 failed: %s", exc)
             if len(eligible)==1:out[key]=set(relations.get(eligible[0],()))
         return out
 
@@ -1120,7 +1126,8 @@ class EditTrackingTools:
             try:
                 raw=area.measureArea(geometry) if kind.startswith('area_') else area.measureLength(geometry)
                 for unit in units:amounts[unit]+=max(0.0,float(raw))/factor/len(units)
-            except Exception:pass
+            except Exception as exc:
+                logging.getLogger(__name__).warning("plugin operation at original line 1123 failed: %s", exc)
         return dict(amounts)
 
     def metric_values(self,dataset,layer,kind):
@@ -1919,7 +1926,11 @@ class EditTrackingTools:
             path=os.path.join(folder,'location_'+uuid.uuid4().hex[:8]+'.kml')
             kml='<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><name>QGIS Location</name><Point><coordinates>{:.8f},{:.8f},0</coordinates></Point></Placemark></kml>'.format(lonlat.x(),lonlat.y())
             with open(path,'w',encoding='utf-8') as f:f.write(kml)
-            subprocess.Popen([exe,path],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            exe=os.path.abspath(exe)
+            if not os.path.isfile(exe):raise ValueError('Google Earth executable is not a file')
+            result=QProcess.startDetached(exe,[path])
+            if not (result[0] if isinstance(result,tuple) else result):
+                raise RuntimeError('Google Earth process could not be started')
             self.toast('Google Earth launch requested (check application window)')
         except Exception as exc:self.error('Google Earth error: '+str(exc))
         finally:
