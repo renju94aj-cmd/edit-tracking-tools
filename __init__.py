@@ -1,14 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
-QGIS Plugin entry point for Edit Tracking Tools
-"""
-
-from .edit_tracking_tools import EditTrackingToolsPlugin
-
-
+"""QGIS loads this existing plugin ID as edit_tracking_tools."""
 def classFactory(iface):
-    """
-    QGIS calls this function to create an instance of the plugin.
-    :param iface: A QGIS interface instance.
-    """
-    return EditTrackingToolsPlugin(iface)
+    from .plugin import EditTrackingTools
+    return EditTrackingTools(iface)

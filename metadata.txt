@@ -1,20 +1,19 @@
 [general]
 name=Edit Tracking Tools
-qgisMinimumVersion=3.22
-qgisMaximumVersion=3.99
-version=1.0.1
+version=2.2.0
+qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
 author=Renju A J
 email=renju94aj@gmail.com
-tracker=https://github.com/renju94aj-cmd/edit-tracking-tools/issues
-repository=https://github.com/renju94aj-cmd/edit-tracking-tools
-homepage=https://github.com/renju94aj-cmd/edit-tracking-tools
+description=Production edit tracking, topology quality control, reference comparison and rotating vector data backups.
+about=Monitor processed and unprocessed features using persistent production fields, shift date/time filters and customizable colors. Inspect committed deletions, scan topology, compare reference layers and create rotating backups including unsaved edits. Supports QGIS 3 and 4; see the user guide for limitations.
 category=Vector
 icon=icon.png
 experimental=False
 deprecated=False
-
-about=Smart edit-tracking plugin for QGIS digitizing workflows with automatic edit flags, date tracking, popup reminders, and live QC statistics.
-
-tags=editing,tracking,qc,quality control,production,digitizing,update,auto edit,monitoring,date tracking,attributes
-
-description=Lightweight edit-tracking and QC plugin for QGIS. Provides manual Auto Edit toggle, automatic edited/date recording, popup reminder for previously tracked layers, field creation, selection-based tools, NULL geometry cleanup, and a live statistics dock optimized for multi-layer digitizing without lag.
+hasProcessingProvider=False
+repository=https://github.com/renju94aj-cmd/edit-tracking-tools
+homepage=https://github.com/renju94aj-cmd/edit-tracking-tools
+tracker=https://github.com/renju94aj-cmd/edit-tracking-tools/issues
+tags=editing,tracking,production,topology,qc,digitizing,backup,geometry,vector,shapefile,geopackage
+changelog=2.2.0: Redesigned production tracking, date/time filtering, committed deletion history, manual topology QC, reference comparison, and automatic rotating backups with readable filenames.
