@@ -1,4 +1,4 @@
-# Edit Tracking Tools v2.2.1
+# Edit Tracking Tools v2.2.2
 
 Production monitoring, spatial quality control and automatic backup for QGIS. Developed by Renju A J.
 

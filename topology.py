@@ -177,10 +177,10 @@ class TopologyWorkspace:
         for combo in (self.single_combo,self.target_combo,self.reference_combo):
             old=combo.currentData();combo.blockSignals(True);combo.clear()
             if combo is not self.single_combo:combo.addItem('Select layer…',None)
-            for l in project.mapLayers().values():
+            for candidate_layer in project.mapLayers().values():
                 try:
-                    if isinstance(l,QgsVectorLayer) and l.isValid() and not l.customProperty('ett_overlay',False) and not l.customProperty('ett_error_overlay',False):
-                        combo.addItem(l.name(),l.id())
+                    if isinstance(candidate_layer,QgsVectorLayer) and candidate_layer.isValid() and not candidate_layer.customProperty('ett_overlay',False) and not candidate_layer.customProperty('ett_error_overlay',False):
+                        combo.addItem(candidate_layer.name(),candidate_layer.id())
                 except (RuntimeError,ReferenceError):pass
             n=combo.findData(old)
             if n>=0:combo.setCurrentIndex(n)
@@ -306,7 +306,7 @@ class TopologyWorkspace:
                     s=getattr(layer,event);s.connect(self._layer_edited)
                     self._connected.append((s,self._layer_edited))
                 except (RuntimeError,AttributeError):pass
-        self._scan_layer_ids=tuple(l.id() for l in layers)
+        self._scan_layer_ids=tuple(scan_layer.id() for scan_layer in layers)
 
     def _layer_edited(self,*args):
         # Never display a stale green zero as a verified clean geometry scan.
@@ -1085,7 +1085,7 @@ class TopologyWorkspace:
         if crs!=dest:point=QgsCoordinateTransform(crs,dest,QgsProject.instance()).transform(point)
         if not math.isfinite(point.x()) or not math.isfinite(point.y()):return
         marker=QgsVertexMarker(self.p.canvas);marker.setCenter(point)
-        marker.setColor(QColor(color));marker.setIconType(QgsVertexMarker.ICON_CIRCLE)
+        marker.setColor(QColor(color));marker.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
         marker.setIconSize(8);marker.setPenWidth(2)
         marker.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self.vertex_markers.append(marker)
@@ -1364,7 +1364,7 @@ class TopologyWorkspace:
                 if kind not in types:continue
                 generated.append(self._make_error_memory(issues,kind,a.crs(),mode.title()+' Errors'))
             if action.startswith('Create Temporary'):
-                for l in generated:QgsProject.instance().addMapLayer(l)
+                for generated_layer in generated:QgsProject.instance().addMapLayer(generated_layer)
                 self.p.toast('{} temporary layer(s); geometryless records require CSV export'.format(len(generated)))
                 return
             folder=QFileDialog.getExistingDirectory(self.p.iface.mainWindow(),'Export Topology Errors',os.path.expanduser('~'))
@@ -1372,12 +1372,12 @@ class TopologyWorkspace:
             # Unique run directory prevents stale shapefiles and accidental overwrites.
             import tempfile
             folder=tempfile.mkdtemp(prefix='ETT_'+mode+'_',dir=folder)
-            for l in generated:
-                kind=kind_name(l.geometryType())
+            for generated_layer in generated:
+                kind=kind_name(generated_layer.geometryType())
                 filename=os.path.join(folder,'ETT_'+mode+'_errors_'+kind+'.shp')
                 opts=QgsVectorFileWriter.SaveVectorOptions();opts.driverName='ESRI Shapefile';opts.fileEncoding='UTF-8'
-                result=QgsVectorFileWriter.writeAsVectorFormatV3(l,filename,QgsProject.instance().transformContext(),opts)
-                if result[0]!=QgsVectorFileWriter.NoError:raise ValueError('Cannot export {}: {}'.format(kind,result))
+                result=QgsVectorFileWriter.writeAsVectorFormatV3(generated_layer,filename,QgsProject.instance().transformContext(),opts)
+                if result[0]!=QgsVectorFileWriter.WriterError.NoError:raise ValueError('Cannot export {}: {}'.format(kind,result))
             with open(os.path.join(folder,'ETT_'+mode+'_errors.csv'),'w',newline='',encoding='utf-8-sig') as out:
                 writer=csv.writer(out);writer.writerow(['type','feature_ids','layers','details','status','reviewed_at_utc','has_geometry','review_scope','parent_hash','geometry_hash'])
                 for issue in issues:

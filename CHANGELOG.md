@@ -1,3 +1,9 @@
+# Version 2.2.2
+
+- Updated four QGIS enum references for Qt6 compatibility.
+- Clarified five ambiguous variable names.
+- Existing production, topology, export and backup workflows retained.
+
 # Version 2.2.1
 
 - Addressed reported silent exception handlers, dynamic SQL and external process launch.

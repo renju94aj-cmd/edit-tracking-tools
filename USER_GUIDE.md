@@ -1,4 +1,4 @@
-# User guide — Edit Tracking Tools 2.2.1
+# User guide — Edit Tracking Tools 2.2.2
 
 ## 1. Install and upgrade safely
 Back up the GIS dataset (all Shapefile components or GeoPackage) and QGIS profile/history. Save or roll back pending edits before replacing the plugin. Install the ZIP using Plugins > Manage and Install Plugins > Install from ZIP. Enable the plugin and open its dock. Do not assume old 1.0.1 edit flags migrate automatically; retain the original fields and verify counts on a copy.

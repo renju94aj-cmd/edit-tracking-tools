@@ -1,6 +1,6 @@
 [general]
 name=Edit Tracking Tools
-version=2.2.1
+version=2.2.2
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Renju A J
@@ -16,4 +16,4 @@ repository=https://github.com/renju94aj-cmd/edit-tracking-tools
 homepage=https://github.com/renju94aj-cmd/edit-tracking-tools
 tracker=https://github.com/renju94aj-cmd/edit-tracking-tools/issues
 tags=editing,tracking,production,topology,qc,digitizing,backup,geometry,vector,shapefile,geopackage
-changelog=2.2.1: Security maintenance: explicit exception logging, fixed SQLite statements, Qt process launch. Previous release 2.2.0: Redesigned production tracking, date/time filtering, committed deletion history, manual topology QC, reference comparison, and automatic rotating backups with readable filenames.
+changelog=2.2.2: Improved QGIS 4/Qt6 enum compatibility and code readability; existing workflows retained. 2.2.1: Security maintenance: explicit exception logging, fixed SQLite statements, Qt process launch. Previous release 2.2.0: Redesigned production tracking, date/time filtering, committed deletion history, manual topology QC, reference comparison, and automatic rotating backups with readable filenames.

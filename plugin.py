@@ -1315,8 +1315,8 @@ class EditTrackingTools:
                 button.setStyleSheet('QPushButton {background:%s;color:%s;border:1px solid #65778b;border-radius:4px;font-weight:800;}' %
                     (color.name(),'#ffffff' if color.lightness()<150 else '#172b3e'))
             paint(btn,c)
-            def pick(checked=False,k=key,b=btn,l=label):
-                choice=QColorDialog.getColor(selections[k],dialog,'Choose '+l)
+            def pick(checked=False,k=key,b=btn,color_label=label):
+                choice=QColorDialog.getColor(selections[k],dialog,'Choose '+color_label)
                 if choice.isValid():
                     selections[k]=choice
                     paint(b,choice)
@@ -2003,7 +2003,7 @@ class EditTrackingTools:
             if self.layer.geometryType()==Qgis.GeometryType.Polygon:
                 def polygon_parts(item):
                     if item.isEmpty():return []
-                    if QgsWkbTypes.flatType(item.wkbType())==QgsWkbTypes.GeometryCollection:
+                    if QgsWkbTypes.flatType(item.wkbType())==Qgis.WkbType.GeometryCollection:
                         return [part for member in item.asGeometryCollection() for part in polygon_parts(member)]
                     if item.type()!=Qgis.GeometryType.Polygon:return []
                     return item.asMultiPolygon() if item.isMultipart() else [item.asPolygon()]

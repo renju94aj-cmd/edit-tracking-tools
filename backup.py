@@ -102,7 +102,7 @@ class BackupController:
             opts=QgsVectorFileWriter.SaveVectorOptions();opts.driverName='ESRI Shapefile' if shp else 'GPKG';opts.fileEncoding='UTF-8'
             path=os.path.join(stage,'snapshot.shp' if shp else 'snapshot.gpkg')
             result=QgsVectorFileWriter.writeAsVectorFormatV3(layer,path,QgsProject.instance().transformContext(),opts)
-            if result[0]!=QgsVectorFileWriter.NoError:raise IOError(str(result))
+            if result[0]!=QgsVectorFileWriter.WriterError.NoError:raise IOError(str(result))
             if shp and not all(Path(stage,'snapshot'+ext).is_file() for ext in ('.shp','.shx','.dbf')):raise IOError('Incomplete shapefile')
             try:
                 if p.db is not None:p.db.backup(os.path.join(stage,'tracking.sqlite'))
