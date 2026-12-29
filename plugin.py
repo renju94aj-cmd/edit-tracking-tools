@@ -26,7 +26,7 @@ class EditTrackingTools:
     def button(self,layout,title,fn):
         b=QPushButton(title);b.clicked.connect(fn);layout.addWidget(b);return b
     def initGui(self):
-        self.dock=QDockWidget('Edit Tracking Tools 2.3.0 Beta 6',self.iface.mainWindow());w=QWidget();root=QVBoxLayout(w)
+        self.dock=QDockWidget('Edit Tracking Tools 2.3.0',self.iface.mainWindow());w=QWidget();root=QVBoxLayout(w)
         root.setContentsMargins(5,5,5,5);root.setSpacing(3)
         w.setStyleSheet('''
         QWidget {font-family:Segoe UI,Arial;font-size:11px;}
@@ -37,7 +37,7 @@ class EditTrackingTools:
         QToolButton:hover {background:#d6e8f9;}
         ''')
         self.dock.setMinimumWidth(302)
-        heading=QLabel("◈ EDIT TRACKING  v2.3.0 Beta 6");heading.setStyleSheet("color:#135c88;font-size:13px;font-weight:800;");root.addWidget(heading)
+        heading=QLabel("◈ EDIT TRACKING  v2.3.0");heading.setStyleSheet("color:#135c88;font-size:13px;font-weight:800;");root.addWidget(heading)
         self.layers=QComboBox();self.layers.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon);self.layers.setMinimumContentsLength(8);root.addWidget(self.layers);self.layers.currentIndexChanged.connect(self.layer_changed)
         self.state=QLabel('Stopped • Attribute-only');root.addWidget(self.state)
         grid=QGridLayout();grid.setSpacing(3);root.addLayout(grid);self.cards={}
