@@ -65,6 +65,14 @@ class Comparison(QDialog):
                         part=QgsGeometry(part);part.convertToMultiType();f=QgsFeature();f.setGeometry(part);features.append(f)
                 ok,_=out.dataProvider().addFeatures(features)
                 if not ok:raise ValueError('Could not create result layer')
-                out.updateExtents();out.renderer().setSymbol(QgsFillSymbol.createSimple({'color':color,'outline_color':color,'style':'solid'}));out.setOpacity(.45);out.setReadOnly(True);project.addMapLayer(out);self.ids.append(out.id())
+                out.updateExtents()
+                if title == 'Missing reference':
+                    symbol = QgsFillSymbol.createSimple({'color':'255,0,0,64','outline_color':'255,0,0,255','style':'solid','outline_style':'solid','outline_width':'1.2','outline_width_unit':'MM'})
+                    out.renderer().setSymbol(symbol)
+                    out.setOpacity(1.0)
+                else:
+                    out.renderer().setSymbol(QgsFillSymbol.createSimple({'color':color,'outline_color':color,'style':'solid'}))
+                    out.setOpacity(.45)
+                out.setReadOnly(True);project.addMapLayer(out);self.ids.append(out.id())
             self.result.setText(f'Matched reference: {len(am)} | Missing: {len(missing)} | Extra: {len(extra)}')
         except Exception as exc:self.clear();QMessageBox.warning(self,'Comparison',str(exc))

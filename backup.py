@@ -59,21 +59,21 @@ class BackupController:
         ident=layer.id() if self.p._alive(layer) else None
         if ident==self.layer_id and not force:return
         self.timer.stop();self.warning.stop();self.layer_id=ident
-        if ident and self.p.config.value('ETT/backup_enabled',False,type=bool):
+        if ident and self.p.config.value('ETT/backup_enabled',True,type=bool):
             folder=self.p.config.value('ETT/backup_folder','',type=str)
             if folder and Path(folder).is_dir():
                 self.timer.start(self.p.config.value('ETT/backup_minutes',10,type=int)*60000)
     def settings(self):
         p=self.p;layer=p.chosen_layer()
         d=QDialog(p.iface.mainWindow());d.setWindowTitle('Automatic rotating backup');form=QFormLayout(d)
-        enabled=QCheckBox();enabled.setChecked(p.config.value('ETT/backup_enabled',False,type=bool))
+        enabled=QCheckBox();enabled.setChecked(p.config.value('ETT/backup_enabled',True,type=bool))
         minutes=QSpinBox();minutes.setRange(1,1440);minutes.setValue(p.config.value('ETT/backup_minutes',10,type=int))
         folder=QLineEdit(p.config.value('ETT/backup_folder','',type=str));browse=QPushButton('Browse…')
         def choose():
             path=QFileDialog.getExistingDirectory(d,'Backup folder',folder.text())
             if path:folder.setText(path)
         browse.clicked.connect(choose);row=QHBoxLayout();row.addWidget(folder);row.addWidget(browse)
-        notify=QCheckBox();notify.setChecked(p.config.value('ETT/backup_notify',True,type=bool))
+        notify=QCheckBox();notify.setChecked(p.config.value('ETT/backup_notify',False,type=bool))
         form.addRow('Enable',enabled);form.addRow('Interval (minutes)',minutes);form.addRow('Folder',row);form.addRow('Show 5-second notification',notify)
         form.addRow(QLabel('Keeps two ZIP snapshots per layer, including unsaved edits.'))
         save=QPushButton('Save settings');now=QPushButton('Backup now');buttons=QHBoxLayout();buttons.addWidget(save);buttons.addWidget(now);form.addRow(buttons)
@@ -81,13 +81,13 @@ class BackupController:
         def apply(immediate=False):
             if (enabled.isChecked() or immediate) and (not folder.text().strip() or not Path(folder.text()).is_dir()):p.error('Select an existing backup folder');return
             for k,v in [('enabled',enabled.isChecked()),('minutes',minutes.value()),('folder',folder.text()),('notify',notify.isChecked())]:p.config.setValue('ETT/backup_'+k,v)
-            self.select_layer(p.chosen_layer(),force=True)
+            self.select_layer(p.chosen_layer() if immediate else p.layer,force=True)
             d.accept()
             if immediate:self.run()
         save.clicked.connect(lambda:apply());now.clicked.connect(lambda:apply(True));d.exec()
     def due(self):
-        if not self.layer_id or self.future or self.warning.isActive():return
-        if self.p.config.value('ETT/backup_notify',True,type=bool):
+        if self.p.layer is None or not self.layer_id or self.future or self.warning.isActive():return
+        if self.p.config.value('ETT/backup_notify',False,type=bool):
             self.p.iface.messageBar().pushMessage('ETT backup','Automatic backup starts in 5 seconds',duration=5);self.warning.start(5000)
         else:self.run()
     def run(self):
@@ -104,9 +104,6 @@ class BackupController:
             result=QgsVectorFileWriter.writeAsVectorFormatV3(layer,path,QgsProject.instance().transformContext(),opts)
             if result[0]!=QgsVectorFileWriter.WriterError.NoError:raise IOError(str(result))
             if shp and not all(Path(stage,'snapshot'+ext).is_file() for ext in ('.shp','.shx','.dbf')):raise IOError('Incomplete shapefile')
-            try:
-                if p.db is not None:p.db.backup(os.path.join(stage,'tracking.sqlite'))
-            except Exception as exc:p._log_error('Optional backup history',exc)
             prefix='ETT_'+hashlib.sha256(p.key(layer).encode()).hexdigest()[:16]+'_'
             self.future=self.pool.submit(publish,stage,folder,prefix,layer.name());self.poll.start(250);p.toast('Backup in progress…')
         except Exception as exc:shutil.rmtree(stage,ignore_errors=True);p.error('Backup failed: '+str(exc))

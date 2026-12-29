@@ -1,12 +1,12 @@
 [general]
 name=Edit Tracking Tools
-version=2.2.2
+version=2.3.0
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 author=Renju A J
 email=renju94aj@gmail.com
-description=Production edit tracking, topology quality control, reference comparison and rotating vector data backups.
-about=Monitor processed and unprocessed features using persistent production fields, shift date/time filters and customizable colors. Inspect committed deletions, scan topology, compare reference layers and create rotating backups including unsaved edits. Supports QGIS 3 and 4; see the user guide for limitations.
+description=Attribute-based production edit tracking, topology quality control, feature comparison and automatic vector data backups.
+about=Edit Tracking Tools provides attribute-based production monitoring without an external tracking database, independent topology quality checks, feature comparison, customizable symbology, keyboard shortcuts, automatic rotating backups and Google Earth Pro integration.
 category=Vector
 icon=icon.png
 experimental=False
@@ -16,4 +16,4 @@ repository=https://github.com/renju94aj-cmd/edit-tracking-tools
 homepage=https://github.com/renju94aj-cmd/edit-tracking-tools
 tracker=https://github.com/renju94aj-cmd/edit-tracking-tools/issues
 tags=editing,tracking,production,topology,qc,digitizing,backup,geometry,vector,shapefile,geopackage
-changelog=2.2.2: Improved QGIS 4/Qt6 enum compatibility and code readability; existing workflows retained. 2.2.1: Security maintenance: explicit exception logging, fixed SQLite statements, Qt process launch. Previous release 2.2.0: Redesigned production tracking, date/time filtering, committed deletion history, manual topology QC, reference comparison, and automatic rotating backups with readable filenames.
+changelog=Version 2.3.0 introduces attribute-based tracking, independent topology checks, improved dashboard controls, customizable symbology, attribute health validation, keyboard shortcuts and enhanced feature comparison.
